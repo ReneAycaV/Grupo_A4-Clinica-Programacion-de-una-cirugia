@@ -12,24 +12,36 @@ app = App('gateway:%d' % PUERTO)
 
 
 def clave_valida(solicitud):
-    """True si la solicitud trae el encabezado X-Clave igual a CFG['clave']."""
-    # Los encabezados llegan en solicitud.encabezados con los nombres en minuscula: 'x-clave'.
-    raise NotImplementedError('TODO: completa esta funcion')
+    return solicitud.encabezados.get('x-clave') == CFG['clave']
 
 
 def cuerpo_valido(cuerpo):
-    """True si el cuerpo es un dict con CAMPO_SOL (texto no vacio) y CAMPO_REC (lista de EXACTAMENTE 3
-    textos no vacios).  CAMPO_OP es opcional: si viene debe ser texto no vacio."""
-    # Revisa cada condicion; devuelve False si alguna falla.
-    raise NotImplementedError('TODO: completa esta funcion')
+    if not isinstance(cuerpo, dict):
+        return False
+
+    solicitante = cuerpo.get(CAMPO_SOL)
+    recursos = cuerpo.get(CAMPO_REC)
+    operacion = cuerpo.get(CAMPO_OP)
+
+    return (
+        isinstance(solicitante, str) and bool(solicitante)
+        and isinstance(recursos, list) and len(recursos) == 3
+        and all(isinstance(recurso, str) and recurso for recurso in recursos)
+        and (operacion is None or (isinstance(operacion, str) and bool(operacion)))
+    )
 
 
 def reenviar(metodo, ruta, cuerpo=None):
-    """Llama al orquestador y devuelve (codigo, cuerpo). Si el orquestador no responde: 502."""
-    # Usa llamar_servicio(URL_ORQUESTADOR + ruta, metodo, cuerpo). Si lanza ServicioNoDisponible
-    # responde error(502, 'orquestador_no_disponible', ...). Agrega a la respuesta (si es dict)
-    # el campo 'instancia' con PUERTO (asi se ve cual gateway atendio).
-    raise NotImplementedError('TODO: completa esta funcion')
+    try:
+        codigo, datos = llamar_servicio(URL_ORQUESTADOR + ruta, metodo, cuerpo)
+    except ServicioNoDisponible:
+        return error(502, 'orquestador_no_disponible', 'el orquestador no responde')
+
+    if isinstance(datos, dict):
+        datos = dict(datos)
+        datos['instancia'] = PUERTO
+
+    return codigo, datos
 
 
 # ------------------------------------------------------------------ lo de abajo ya viene resuelto
