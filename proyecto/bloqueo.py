@@ -22,14 +22,14 @@ def con_bloqueos(claves, funcion):
     # 1. Quita claves repetidas y ordenalas (el orden fijo evita el interbloqueo).
     # 2. Toma el candado de cada clave en ese orden (con _candado(clave)) y ejecuta funcion().
     # 3. Suelta los candados al terminar, aunque funcion() lance un error (try/finally).
-    claves = sorted(set(claves))      # mismo orden siempre: no se puede formar un ciclo de espera
+    claves = sorted(set(claves))
     tomados = []
     try:
         for clave in claves:
             candado = _candado(clave)
-            candado.acquire()         # si otro lo tiene, espera su turno
+            candado.acquire()
             tomados.append(candado)
         return funcion()
     finally:
-        for candado in reversed(tomados):   # se sueltan al final, aunque haya error
+        for candado in reversed(tomados):
             candado.release()

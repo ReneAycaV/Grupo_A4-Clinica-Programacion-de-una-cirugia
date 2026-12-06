@@ -31,14 +31,14 @@ def reservar(op, recursos):
     # por recurso y una por operacion, para que dos peticiones no se pisen entre el leer y el guardar.
     def _hacer():
         reg = almacen.leer_op(op)
-        if reg is not None:                      # ya procesada: misma respuesta (idempotencia)
+        if reg is not None:
             if reg['estado'] in ('RESERVADO', 'EMITIDO', 'NOTIFICADO'):
                 return 200, {'estado': reg['estado']}
             if reg['estado'] == 'LIBERADO':
                 return error(409, 'op_liberada', 'la operacion ya fue liberada')
             return error(409, 'sin_cupo', 'no hay cupo disponible')
         cupos = {r: almacen.leer_cupo(r, S['capacidad']) for r in recursos}
-        if any(c <= 0 for c in cupos.values()):  # todo o nada
+        if any(c <= 0 for c in cupos.values()):
             almacen.guardar_op(op, {'estado': 'RECHAZADO', 'recursos': recursos})
             return error(409, 'sin_cupo', 'no hay cupo disponible')
         for r in recursos:
@@ -50,7 +50,6 @@ def reservar(op, recursos):
 
 
 def _claves(op, recursos):
-    """Una clave por operacion y una por recurso (prefijos distintos para que no choquen)."""
     return ['op:' + op] + ['rec:' + r for r in recursos]
 
 
@@ -62,13 +61,13 @@ def liberar(op, recursos):
     # LIBERADO y responde 200.  Si ya esta LIBERADO o RECHAZADO: responde 200 sin hacer nada mas.
     # Si esta EMITIDO o NOTIFICADO: responde 409 no_compensable.
     # Usa con_bloqueos con las mismas claves que reservar (la operacion y sus recursos).
-    previo = almacen.leer_op(op)                 # para conocer los recursos que se reservaron
+    previo = almacen.leer_op(op)
     guardados = previo['recursos'] if previo else []
     todos = list(recursos) + [r for r in guardados if r not in recursos]
 
     def _hacer():
-        reg = almacen.leer_op(op)                # se relee dentro del bloqueo
-        if reg is None:                          # liberar llego antes que reservar
+        reg = almacen.leer_op(op)
+        if reg is None:
             almacen.guardar_op(op, {'estado': 'LIBERADO', 'recursos': []})
             return 200, {'estado': 'LIBERADO'}
         if reg['estado'] == 'RESERVADO':
@@ -76,7 +75,7 @@ def liberar(op, recursos):
                 almacen.guardar_cupo(r, almacen.leer_cupo(r, S['capacidad']) + 1)
             almacen.guardar_op(op, {'estado': 'LIBERADO', 'recursos': reg['recursos']})
             return 200, {'estado': 'LIBERADO'}
-        if reg['estado'] in ('LIBERADO', 'RECHAZADO'):   # repetida: no hace nada
+        if reg['estado'] in ('LIBERADO', 'RECHAZADO'):
             return 200, {'estado': 'LIBERADO'}
         return error(409, 'no_compensable', 'la operacion ya paso el pivote')
 
