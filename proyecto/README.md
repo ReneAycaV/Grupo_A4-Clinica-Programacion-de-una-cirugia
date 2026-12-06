@@ -24,3 +24,12 @@ Los demás archivos ya vienen resueltos y no se modifican (`mini.py`, `almacen.p
 | pabellon | 4101 | /pabellones | sql | 3 |
 | cirujano | 4102 | /cirujanos | kv | 4 |
 | cama | 4103 | /camas | sql | 3 |
+
+## Integrantes y reparto de tareas
+
+| Integrante | Archivos a cargo |
+|---|---|
+| René Ayca Vargas | `reloj_cristian.py` |
+| Gabriel Pailamilla Pérez | `gateway.py` |
+| Yazuska Castillo Cuevas | `servicio.py`, `bloqueo.py` |
+| Hernán Vazque Lorca | `orquestador.py` |
