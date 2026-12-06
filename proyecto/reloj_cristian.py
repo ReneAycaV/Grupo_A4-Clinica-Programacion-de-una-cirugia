@@ -15,25 +15,53 @@ _m = threading.Lock()
 
 def medir(i):
     """Una muestra: pide GET /hora al servicio i. Devuelve (rtt, offset) de ESA muestra."""
-    # t0 = time.time(); llama a llamar_servicio(url(i, '/hora'), 'GET', None, 2); t1 = time.time().
-    # rtt = t1 - t0.  El servicio contesta {'hora': ...}.  offset = hora + rtt/2 - t1.  Devuelve (rtt, offset).
-    raise NotImplementedError('TODO: completa esta funcion')
-
+    t0 = time.time()
+    codigo, datos = llamar_servicio(url(i, '/hora'), 'GET', None, 2)
+    t1 = time.time()
+    if codigo != 200 or datos is None or 'hora' not in datos:
+        raise ServicioNoDisponible('respuesta invalida de /hora: %s' % codigo)
+    rtt = t1 - t0
+    hora = datos['hora']
+    offset = hora + rtt / 2 - t1
+    return (rtt, offset)
 
 def estimar(muestras):
     """muestras: lista de (rtt, offset). Devuelve la (rtt, offset) de MENOR rtt (la mas confiable)."""
-    # Devuelve el elemento con el rtt minimo.
-    raise NotImplementedError('TODO: completa esta funcion')
-
+    mejor = muestras[0]
+    for muestra in muestras:
+        if muestra[0] < mejor[0]:
+            mejor = muestra
+    return mejor
+    
 
 def sincronizar():
     """Mide MUESTRAS veces a cada servicio y guarda en _estado[id] el resultado:
        {'offset': ..., 'rtt': ..., 'rtts': [todos los rtt], 'muestras': cantidad}.
        Los servicios pueden estar todavia arrancando: reintenta hasta tener las muestras."""
-    # Para cada servicio i: junta MUESTRAS muestras con medir(i) (si ServicioNoDisponible, espera 0.5 s y reintenta,
-    # hasta unos 20 s), usa estimar(...) y guarda con el candado _m el dict descrito arriba bajo CFG['servicios'][i]['id'].
-    raise NotImplementedError('TODO: completa esta funcion')
+    for i in range(len(CFG['servicios'])):
+        muestras = []
+        limite = time.time() + 20
+        while len(muestras) < MUESTRAS and time.time() < limite:
+            try:
+                muestras.append(medir(i))
+            except ServicioNoDisponible:
+                time.sleep(0.5)
 
+        if len(muestras) == 0:
+            continue
+
+        rtt, offset = estimar(muestras)
+        rtts = []
+        for muestra in muestras:
+            rtts.append(muestra[0])
+
+        with _m:
+            _estado[CFG['servicios'][i]['id']] = {
+                'offset': offset,
+                'rtt': rtt,
+                'rtts': rtts,
+                'muestras': len(muestras),
+            }
 
 def informe():
     with _m:
