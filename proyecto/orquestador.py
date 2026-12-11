@@ -131,6 +131,12 @@ def correr_saga(s):
     # (CFG['reintentos_comp'], con espera) hasta 'OK'; luego marca 'COMPENSADO' y registra 'comp_ok'.
     # Estado final: RECHAZADA si fallo el paso 0, COMPENSADA en otro caso.
     # AL TERMINAR: s['estado'] = el estado final y registra {'tipo': 'fin', 'op': ..., 'estado': ...}.
+    # Si el ultimo paso fallo antes de registrar 'fin', el pivote ya ocurrio: no se compensa.
+    if s['fallo'] is not None and CFG['pasos'][s['fallo']].get('reintentable'):
+        s['estado'] = 'COMPLETADA_SIN_NOTIFICAR'
+        registrar({'tipo': 'fin', 'op': s['op'], 'estado': s['estado']})
+        return
+
     if s['fallo'] is None:
         for n, paso in enumerate(CFG['pasos']):
             if s['pasos'][n]['estado'] == 'OK':

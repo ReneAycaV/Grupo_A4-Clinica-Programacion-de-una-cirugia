@@ -1,4 +1,4 @@
-Verificacion de Clínica: programación de una cirugía  (2026-12-06 20:39:31)
+Verificacion de Clínica: programación de una cirugía  (2026-12-11 16:21:44)
 OK    01 todo responde /salud
 OK    02 el gateway rechaza sin clave (401)
 OK    03 el gateway valida el cuerpo (400)
@@ -19,4 +19,4 @@ OK    E1 Cristian: el orquestador informa un offset para cada servicio (GET /off
 OK    E2 Cristian: el offset estimado esta a menos de 0.2 s del desfase real
 OK    E3 Cristian: usa al menos 3 muestras por servicio
 OK    E4 Cristian: se queda con la muestra de MENOR rtt
-RESULTADO: 20 de 20 verificaciones  (16 s)
+RESULTADO: 20 de 20 verificaciones  (14 s)
